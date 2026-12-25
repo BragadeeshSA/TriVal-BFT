@@ -7,6 +7,7 @@ TriVal-BFT divides the validators of a consortium blockchain into local groups t
 | Folder | Content |
 |---|---|
 | `sim/` | Discrete-event simulator in Go (`main.go`), group plans (`sizing.py`), throughput formula (`plan_formula.py`), experiment scripts, results and figures |
+| `docs/` | [How it works](docs/HOW_IT_WORKS.md): a guide with diagrams to the protocol, the code and the experiments |
 | `prototype/` | Working prototype in Go with one process per validator, TCP and Ed25519 signatures. It has its own README |
 
 ## Requirements
@@ -25,6 +26,7 @@ Run the scripts in `sim/` after `go build -o sim .`; each takes the name of an o
 | Table 12, Fig. 5 | `run_holdout.py` | `holdout_runs.csv`, `formula_check.csv` |
 | Tables 13, 14 | `prototype/run_proto.py` | `prototype/results/` |
 | Table 15 | `run_tail.py` | `tail_runs.csv`, `tail_summary.csv` |
+| Table 16 | `run_steps.py` | `steps_runs.csv` |
 
 `make_figures.py` draws Figs. 2 to 5 from the saved results, and `make_protocol_figure.py` draws Fig. 1. All settings of a run are stored with its result or in its script, and the random seeds are fixed. The full set of simulations takes several hours on two processor cores.
 
