@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+title: "TriVal-BFT: simulator, prototype and results"
+authors:
+  - family-names: "Ananthanarayanan"
+    given-names: "Bragadeesh Srinivasan"
+    orcid: "https://orcid.org/0000-0002-6736-6942"
+license: MIT
