@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"sort"
 )
 
 type Cfg struct {
@@ -485,6 +486,34 @@ func (s *Sim) commit(g *Group, i, sl int) {
 		s.next++
 		s.startSlot(g, s.next-1)
 	}
+}
+
+// spread: delays of the single transactions of a mini-block. They arrive evenly over a time of 2*half around the mean arrival time.
+type spread struct{ d, half, w float64 }
+
+// tail: median, 99th percentile and maximum of the delay over all transactions
+func tail(S []spread, out map[string]interface{}) {
+	const k = 50 // points per block
+	type pt struct{ d, w float64 }
+	P, all, top := []pt{}, 0.0, 0.0
+	for _, x := range S {
+		for i := 0; i < k; i++ {
+			P = append(P, pt{x.d + x.half*(2*(float64(i)+.5)/k-1), x.w / k})
+		}
+		all += x.w
+		top = math.Max(top, x.d+x.half)
+	}
+	sort.Slice(P, func(a, b int) bool { return P[a].d < P[b].d })
+	at := func(q float64) float64 {
+		c := 0.0
+		for _, p := range P {
+			if c += p.w; c >= q*all {
+				return p.d
+			}
+		}
+		return top
+	}
+	out["p50"], out["p99"], out["pmax"] = at(.5), at(.99), top
 }
 
 // nextFlat: open loop for a flat protocol, same arrival rule as nextMini
@@ -1463,6 +1492,7 @@ func main() {
 			s.nextFlat(g)
 			s.run()
 			hi, ev, wl := 0.0, 0.0, 0.0
+			sp := []spread{}
 			for _, S := range g.slots[:s.next] {
 				if S.doneT == 0 {
 					break
@@ -1471,9 +1501,11 @@ func main() {
 				if hi >= c.Horizon/4 {
 					ev += float64(S.txs)
 					wl += float64(S.txs) * (hi - S.arr + c.Delay)
+					sp = append(sp, spread{hi - S.arr + c.Delay, float64(S.txs) / 2 / g.rate, float64(S.txs)})
 				}
 			}
 			out["otps"], out["olat"], out["lead_up"] = ev/(c.Horizon*3/4), wl/ev, s.bu[g.mem[g.lead]]/s.now
+			tail(sp, out)
 			b, _ := json.Marshal(out)
 			fmt.Println(string(b))
 			return
@@ -1619,6 +1651,7 @@ func main() {
 			t0 := c.Horizon / 4
 			ev, wl, hot, hw := 0.0, 0.0, 0.0, 0.0
 			ser := make([]float64, int(c.Horizon)+1)
+			sp := []spread{}
 			for i, t := range s.finTimes {
 				ser[int(t)] += float64(s.fw[i])
 				if t < t0 {
@@ -1626,6 +1659,9 @@ func main() {
 				}
 				ev += float64(s.fw[i])
 				wl += float64(s.fw[i]) * (s.lat[i] + c.Delay)
+				if c.Rate > 0 {
+					sp = append(sp, spread{s.lat[i] + c.Delay, float64(s.fw[i]) / 2 / s.grp[s.fg[i]].rate, float64(s.fw[i])})
+				}
 				if s.fg[i] == 0 {
 					hot += float64(s.fw[i])
 					hw += float64(s.fw[i]) * (s.lat[i] + c.Delay)
@@ -1651,6 +1687,9 @@ func main() {
 					}
 				}
 				out["gapHit"], out["gapRest"] = hit, rest
+			}
+			if len(sp) > 0 {
+				tail(sp, out)
 			}
 			out["olat"] = wl / ev
 			out["hotlat"] = hw / hot

@@ -24,6 +24,7 @@ Run the scripts in `sim/` after `go build -o sim .`; each takes the name of an o
 | Fig. 4 | `run_sens.py` | `sens_runs.csv`, `audited_long_runs.csv`, `sensitivity_summary.csv` |
 | Table 12, Fig. 5 | `run_holdout.py` | `holdout_runs.csv`, `formula_check.csv` |
 | Tables 13, 14 | `prototype/run_proto.py` | `prototype/results/` |
+| Table 15 | `run_tail.py` | `tail_runs.csv`, `tail_summary.csv` |
 
 `make_figures.py` draws Figs. 2 to 5 from the saved results, and `make_protocol_figure.py` draws Fig. 1. All settings of a run are stored with its result or in its script, and the random seeds are fixed. The full set of simulations takes several hours on two processor cores.
 
